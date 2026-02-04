@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Yarn Grammar</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@300;400;700&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  font-family: 'Roboto Condensed', sans-serif;
+}
+
+body {
+  /* Фон с котом */
+  background-image: url('https://i.postimg.cc/0jcJnYTz/46472a34_d68d_4185_927e_e90f08cd08d6_0.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+/* Надпись в правом верхнем углу */
+.credit {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 18px;
+  font-weight: bold;
+  z-index: 1000;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+  pointer-events: none; /* Чтобы не мешала кликать по клубочкам, если они залетят под неё */
+  font-family: 'Roboto Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.item {
+  width: 220px;
+  height: 220px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  position: absolute;
+  cursor: pointer;
+  z-index: 50;
+  transition: transform 0.2s;
+  filter: drop-shadow(0 0 5px rgba(0,0,0,0.3));
+}
+
+.flipped { transform: scaleX(-1); }
+
+.start-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 32px;
+  padding: 18px 40px;
+  cursor: pointer;
+  border: 2px solid white;
+  border-radius: 16px;
+  background: linear-gradient(45deg, #FF8C00, #FFA500);
+  color: white;
+  text-shadow: 0 0 6px gold;
+  animation: pulseGlow 2s infinite ease-in-out, shakeMagic 1.6s infinite ease-in-out;
+  z-index: 200;
+}
+
+@keyframes pulseGlow {
+  0%   { box-shadow: 0 0 8px rgba(255,215,0,0.5); }
+  50%  { box-shadow: 0 0 22px rgba(255,215,0,0.95); }
+  100% { box-shadow: 0 0 8px rgba(255,215,0,0.5); }
+}
+
+@keyframes shakeMagic {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  25% { transform: translate(calc(-50% + 2px), calc(-50% - 1px)) rotate(-1deg); }
+  50% { transform: translate(calc(-50% - 2px), calc(-50% + 1px)) rotate(1deg); }
+  75% { transform: translate(calc(-50% + 1px), calc(-50% + 2px)) rotate(-1deg); }
+  100% { transform: translate(-50%, -50%) rotate(0deg); }
+}
+
+#scrambleBox {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 800px;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 32px;
+  border-radius: 16px;
+  display: none;
+  z-index: 400;
+  box-shadow: 0 0 14px rgba(255, 165, 0, 0.8), 0 0 22px rgba(255, 165, 0, 0.6);
+  border: 2px solid orange;
+  text-align: center; /* Центрируем содержимое блока */
+}
+
+.scramble-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 25px;
+  justify-content: center; /* Центрируем слова по горизонтали */
+  align-items: center;     /* Центрируем по вертикали, если высота разная */
+  min-height: 60px;
+  width: 100%;
+}
+
+.word {
+  padding: 12px 20px;
+  background: #fff;
+  border-radius: 12px;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.2s, background-color 0.2s;
+  color: #333;
+  text-align: center;
+}
+
+.word:active { cursor: grabbing; }
+.word.dragging { transform: scale(0.9); opacity: 0.6; background: #ddd; }
+.gold-loop { animation: goldLoop 1.7s infinite ease-in-out; background: #fffacd !important; }
+
+@keyframes goldLoop {
+  0%   { box-shadow: 0 0 0px gold; }
+  50%  { box-shadow: 0 0 22px gold; }
+  100% { box-shadow: 0 0 0px gold; }
+}
+
+#finalOverlay {
+  position: absolute;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.7);
+  display: none;
+  z-index: 500;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  color: white;
+  font-size: 64px;
+  text-align: center;
+  overflow: hidden;
+  font-weight: bold;
+  text-shadow: 0 0 10px orange;
+}
+
+#finalOverlay canvas { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; }
+
+/* Стиль для кнопки Play Again */
+.restart-btn {
+  margin-top: 30px;
+  padding: 15px 40px;
+  font-size: 24px;
+  font-family: 'Roboto Condensed', sans-serif;
+  font-weight: bold;
+  background: linear-gradient(45deg, #FF8C00, #FFA500);
+  color: white;
+  border: 2px solid white;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(255, 140, 0, 0.6);
+  z-index: 600; /* Выше канваса */
+  transition: transform 0.2s, box-shadow 0.2s;
+  pointer-events: auto;
+}
+
+.restart-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 25px rgba(255, 140, 0, 0.9);
+}
+
+</style>
+</head>
+<body>
+
+<div class="credit">made by engtasks</div>
+
+<div class="start-btn" id="startBtn">Start Game</div>
+
+<div id="scrambleBox">
+  <div class="scramble-words" id="scrWords"></div>
+</div>
+
+<div id="finalOverlay">
+  Good Job!
+  <button class="restart-btn" id="restartBtn">Play Again</button>
+</div>
+
+<script>
+// Картинки клубков
+const images = [
+  "https://i.postimg.cc/WzXJ8GBJ/Chat_GPT_Image_21_янв_2026_г_04_06_45.png",
+  "https://i.postimg.cc/zv0R7Csg/Chat_GPT_Image_21_янв_2026_г_04_08_04.png",
+  "https://i.postimg.cc/3NnD1XsG/Chat_GPT_Image_21_янв_2026_г_04_10_32.png",
+  "https://i.postimg.cc/gjN6sVC8/Chat_GPT_Image_21_янв_2026_г_04_12_31.png"
+];
+
+// Предложения (Past Simple)
+let sentencesSource = [
+  "Sara was at home.",
+  "We weren’t in the park.",
+  "Was he at school?",
+  "It was cold in the evening.",
+  "My friends were at the cinema.",
+  "Was the film interesting?",
+  "Tom wasn’t afraid of the dog.",
+  "My cousin was a doctor in London.",
+  "They weren’t hungry.",
+  "Where were you yesterday?",
+  "Why was he sad?",
+  "The door wasn’t open."
+];
+
+let sentences = [];
+let items = [], currentItem = null, currentSentence = "", completed = 0;
+const ITEM_SIZE = 220; 
+
+function createItem(imgIndex) {
+  const item = document.createElement("div");
+  item.className = "item";
+  item.style.backgroundImage = `url('${images[imgIndex]}')`;
+   
+  let x = Math.random() * (window.innerWidth - ITEM_SIZE);
+  let y = Math.random() * (window.innerHeight - ITEM_SIZE);
+   
+  let dx = 0.8 + Math.random() * 1.2; 
+  let dy = 0.8 + Math.random() * 1.2;
+   
+  if(Math.random() > 0.5) dx = -dx;
+  if(Math.random() > 0.5) dy = -dy;
+
+  item.style.left = x + "px"; 
+  item.style.top = y + "px";
+  item.dataset.dx = dx; 
+  item.dataset.dy = dy;
+   
+  item.addEventListener("click", () => {
+    // Проверка, если окно уже открыто, ничего не делаем
+    if(document.getElementById("scrambleBox").style.display === "block") return;
+
+    currentItem = item;
+    
+    // БЛОКИРУЕМ клики по ВСЕМ элементам, чтобы нельзя было нажать на другие
+    items.forEach(i => i.style.pointerEvents = "none");
+    
+    openScrambled();
+    stopMovement();
+  });
+   
+  document.body.appendChild(item);
+  items.push(item);
+
+  function move() {
+    x += dx; 
+    y += dy;
+     
+    if (x <= 0 || x + ITEM_SIZE >= window.innerWidth) {
+      dx = -dx; 
+      item.classList.toggle("flipped");
+    }
+    if (y <= 0) {
+      dy = Math.abs(dy);
+    } 
+    if (y + ITEM_SIZE >= window.innerHeight) {
+      dy = -Math.abs(dy);
+    }
+     
+    item.style.left = x + "px"; 
+    item.style.top = y + "px"; 
+    item.dataset.dx = dx; 
+    item.dataset.dy = dy;
+     
+    item._frame = requestAnimationFrame(move);
+  }
+  move();
+}
+
+function stopMovement() { 
+  items.forEach(i => cancelAnimationFrame(i._frame)); 
+}
+
+function resumeMovement() {
+  // Возвращаем возможность кликать по всем оставшимся элементам
+  items.forEach(i => {
+    if (i !== currentItem) i.style.pointerEvents = "auto";
+  });
+   
+  items.forEach(i => {
+    i._frame = requestAnimationFrame(function move() {
+      let x = parseFloat(i.style.left);
+      let y = parseFloat(i.style.top);
+      let dx = parseFloat(i.dataset.dx);
+      let dy = parseFloat(i.dataset.dy);
+       
+      x += dx; 
+      y += dy;
+       
+      if (x <= 0 || x + ITEM_SIZE >= window.innerWidth) {
+        dx = -dx;
+        i.classList.toggle("flipped");
+      }
+      if (y <= 0) {
+        dy = Math.abs(dy);
+      } 
+      if (y + ITEM_SIZE >= window.innerHeight) {
+        dy = -Math.abs(dy);
+      }
+       
+      i.style.left = x + "px"; 
+      i.style.top = y + "px"; 
+      i.dataset.dx = dx; 
+      i.dataset.dy = dy;
+       
+      i._frame = requestAnimationFrame(move);
+    });
+  });
+}
+
+function startGame() {
+  // Скрываем все экраны
+  document.getElementById("startBtn").style.display = "none";
+  document.getElementById("finalOverlay").style.display = "none";
+   
+  // Очистка старых элементов и анимаций
+  items.forEach(i => {
+    cancelAnimationFrame(i._frame);
+    i.remove();
+  });
+  items = []; 
+  completed = 0;
+   
+  // Копируем предложения заново и перемешиваем их случайным образом
+  sentences = [...sentencesSource].sort(() => Math.random() - 0.5);
+
+  // Создаем по 3 клубка каждого из 4 видов = 12 шт
+  for (let i = 0; i < 3; i++) createItem(0);
+  for (let i = 0; i < 3; i++) createItem(1);
+  for (let i = 0; i < 3; i++) createItem(2);
+  for (let i = 0; i < 3; i++) createItem(3);
+}
+
+// Привязываем функцию старта к обеим кнопкам
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("restartBtn").addEventListener("click", startGame);
+
+function openScrambled() {
+  const box = document.getElementById("scrambleBox");
+  const container = document.getElementById("scrWords");
+  container.innerHTML = "";
+   
+  currentSentence = sentences.shift();
+  let words = currentSentence.split(" ");
+  words = words.sort(() => Math.random() - 0.5);
+   
+  words.forEach(w => {
+    const span = document.createElement("div");
+    span.className = "word"; 
+    span.textContent = w; 
+    span.draggable = true;
+    span.addEventListener("dragstart", dragStart);
+    span.addEventListener("dragend", dragEnd);
+    span.addEventListener("touchstart", handleTouchStart, {passive: false});
+    span.addEventListener("touchmove", handleTouchMove, {passive: false});
+    span.addEventListener("touchend", handleTouchEnd);
+    container.appendChild(span);
+  });
+   
+  container.addEventListener("dragover", dragOver);
+  box.style.display = "block";
+}
+
+let dragged = null;
+let touchSrc = null;
+
+function dragStart() { dragged = this; this.classList.add("dragging"); }
+function dragEnd() { this.classList.remove("dragging"); checkSentence(); }
+function dragOver(e) { 
+  e.preventDefault(); 
+  const container = document.getElementById("scrWords"); 
+  const after = getDragAfterElement(container, e.clientX); 
+  if (after == null) container.appendChild(dragged); 
+  else container.insertBefore(dragged, after);
+}
+
+function handleTouchStart(e) {
+  touchSrc = this;
+  this.classList.add("dragging");
+}
+function handleTouchMove(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  const container = document.getElementById("scrWords");
+  const after = getDragAfterElement(container, touch.clientX);
+  if (after == null) container.appendChild(touchSrc);
+  else container.insertBefore(touchSrc, after);
+}
+function handleTouchEnd(e) {
+  this.classList.remove("dragging");
+  checkSentence();
+}
+
+function getDragAfterElement(container, x) { 
+  const elements = [...container.querySelectorAll(".word:not(.dragging)")]; 
+  return elements.reduce((closest, child) => { 
+    const rect = child.getBoundingClientRect(); 
+    const offset = x - rect.left - rect.width / 2; 
+    if (offset < 0 && offset > closest.offset) return { offset: offset, element: child }; 
+    else return closest; 
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function checkSentence() {
+  const words = [...document.querySelectorAll("#scrWords .word")].map(w => w.textContent);
+  if (words.join(" ") === currentSentence) {
+    successGlow();
+  }
+}
+
+function successGlow() {
+  document.querySelectorAll("#scrWords .word").forEach(w => w.classList.add("gold-loop"));
+  setTimeout(() => {
+    document.getElementById("scrambleBox").style.display = "none";
+    if (currentItem) currentItem.remove();
+    completed++;
+    if (completed >= 12) showFinalOverlay();
+    else resumeMovement();
+  }, 1000);
+}
+
+function showFinalOverlay() {
+  const overlay = document.getElementById("finalOverlay");
+  overlay.style.display = "flex";
+  // Убираем старый канвас если есть, чтобы не дублировать
+  const oldCanvas = overlay.querySelector('canvas');
+  if(oldCanvas) oldCanvas.remove();
+   
+  launchGoldenSalute();
+}
+
+function launchGoldenSalute() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; 
+  canvas.height = window.innerHeight;
+  document.getElementById('finalOverlay').appendChild(canvas);
+
+  let particles = [];
+  const colors = ['#FFD700', '#FFE066', '#FFFACD', '#FFA500', '#FF4500'];
+
+  for (let i = 0; i < 150; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: canvas.height,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -Math.random() * 15 - 5,
+      size: Math.random() * 6 + 2,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  function animate() {
+    // Если оверлей скрыт (нажали restart), останавливаем анимацию
+    if(document.getElementById("finalOverlay").style.display === "none") return;
+     
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.vy += 0.2;
+      p.x += p.vx; 
+      p.y += p.vy;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+</script>
+</body>
+</html>
